@@ -1,4 +1,3 @@
-
 name: Build EHSAA TAJER APK
 
 on:
@@ -40,6 +39,7 @@ jobs:
         run: |
           test -f pubspec.yaml
           test -f lib/main.dart
+          test -f app_icon.png
           flutter --version
           java -version
 
@@ -51,6 +51,9 @@ jobs:
 
       - name: Install dependencies
         run: flutter pub get
+
+      - name: Generate application icons
+        run: dart run flutter_launcher_icons
 
       - name: Analyze project
         run: flutter analyze
