@@ -40,8 +40,8 @@ jobs:
             throw "lib/main.dart not found"
           }
 
-          if (!(Test-Path "app_icon.png")) {
-            throw "app_icon.png not found in repository root"
+          if (!(Test-Path "app_icon.ico")) {
+            throw "app_icon.ico not found in repository root"
           }
 
           flutter --version
@@ -56,8 +56,14 @@ jobs:
       - name: Install dependencies
         run: flutter pub get
 
-      - name: Generate application icons
-        run: dart run flutter_launcher_icons
+      - name: Set Windows application icon
+        shell: pwsh
+        run: |
+          $iconTarget = "windows/runner/resources/app_icon.ico"
+          if (!(Test-Path "windows/runner/resources")) {
+            throw "Windows runner resources folder was not generated"
+          }
+          Copy-Item "app_icon.ico" $iconTarget -Force
 
       - name: Analyze project
         run: flutter analyze
