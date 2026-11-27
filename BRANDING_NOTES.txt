@@ -1,0 +1,5 @@
+App display name: إحصاء تاجر
+Launcher artwork supplied by the user: assets/branding/app_icon.png
+Android launcher icons: assets/branding/android/mipmap-*/ic_launcher.png
+Windows icon: assets/branding/windows/app_icon.ico
+The build workflows copy the icons and set the platform display name after generating platform folders.
