@@ -1,3 +1,4 @@
+
 name: smart_store
 description: إحصاء تاجر - نظام إدارة المخزون والمبيعات
 publish_to: 'none'
@@ -21,6 +22,16 @@ dev_dependencies:
   flutter_test:
     sdk: flutter
   flutter_lints: ^4.0.0
+  flutter_launcher_icons: ^0.14.4
 
 flutter:
   uses-material-design: true
+
+flutter_launcher_icons:
+  android: true
+  image_path: "app_icon.png"
+  min_sdk_android: 21
+  windows:
+    generate: true
+    image_path: "app_icon.png"
+    icon_size: 256
