@@ -1,0 +1,69 @@
+
+name: Build EHSAA TAJER Windows
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ehsaa-windows-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Build Windows Application
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.50.1'
+          channel: stable
+          cache: true
+
+      - name: Verify project
+        shell: pwsh
+        run: |
+          if (!(Test-Path "pubspec.yaml")) {
+            throw "pubspec.yaml not found"
+          }
+
+          if (!(Test-Path "lib/main.dart")) {
+            throw "lib/main.dart not found"
+          }
+
+          flutter --version
+
+      - name: Generate Windows platform
+        shell: pwsh
+        run: |
+          if (!(Test-Path "windows")) {
+            flutter create --platforms=windows --project-name ehsaa_tajer .
+          }
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      - name: Analyze project
+        run: flutter analyze
+        continue-on-error: true
+
+      - name: Build Windows Release
+        run: flutter build windows --release
+
+      - name: Upload Windows Application
+        uses: actions/upload-artifact@v4
+        with:
+          name: EHSAA-TAJER-Windows
+          path: build/windows/x64/runner/Release/
+          if-no-files-found: error
+          retention-days: 14
