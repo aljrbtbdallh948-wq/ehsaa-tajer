@@ -1012,7 +1012,7 @@ class _BarcodeScannerPageState extends State<BarcodeScannerPage> {
             )
           : MobileScanner(
               controller: controller!,
-              errorBuilder: (context, error) {
+              errorBuilder: (context, error, child) {
                 final details = error.errorDetails;
                 return ColoredBox(
                   color: Colors.black,
