@@ -1,4 +1,3 @@
-
 name: smart_store
 description: إحصاء تاجر - نظام إدارة المخزون والمبيعات
 publish_to: 'none'
@@ -14,7 +13,7 @@ dependencies:
   shared_preferences: ^2.3.2
   sqflite: ^2.4.1
   path: ^1.9.0
-  mobile_scanner: ^6.0.11
+  mobile_scanner: ^7.5.0
   sqflite_common_ffi: ^2.3.4+4
   path_provider: ^2.1.5
 
