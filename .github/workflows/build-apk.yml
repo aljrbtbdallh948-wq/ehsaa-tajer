@@ -49,6 +49,29 @@ jobs:
             flutter create --platforms=android --project-name ehsaa_tajer .
           fi
 
+      - name: Ensure Android camera permission
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+
+          manifest = Path("android/app/src/main/AndroidManifest.xml")
+          if not manifest.exists():
+              raise SystemExit(f"AndroidManifest.xml not found: {manifest}")
+
+          text = manifest.read_text(encoding="utf-8")
+          permission = '    <uses-permission android:name="android.permission.CAMERA" />'
+
+          if "android.permission.CAMERA" not in text:
+              marker = "<application"
+              if marker not in text:
+                  raise SystemExit("Could not find <application> in AndroidManifest.xml")
+              text = text.replace(marker, permission + "\n    " + marker, 1)
+              manifest.write_text(text, encoding="utf-8")
+
+          print("Camera permission is present in AndroidManifest.xml")
+          PY
+
       - name: Install dependencies
         run: flutter pub get
 
