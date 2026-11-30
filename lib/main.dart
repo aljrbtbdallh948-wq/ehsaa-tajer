@@ -8,7 +8,7 @@ import 'package:path_provider/path_provider.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sqflite/sqflite.dart';
-import 'package:mobile_scanner/mobile_scanner.dart';
+import 'package:mobile_scanner/mobile_scanner.dart'; // تمت الإضافة لميزة الباركود
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -30,6 +30,7 @@ class StoreDatabase {
     if (_db != null) return _db!;
     final directory = await getDatabasesPath();
     await Directory(directory).create(recursive: true);
+    // Keep the original database filename/location so existing Android data remains accessible.
     final dbPath = p.join(directory, 'smart_store.db');
 
     _db = await openDatabase(
@@ -234,6 +235,7 @@ class StoreDatabase {
     final destination = File(p.join(databaseDirectory, 'smart_store.db'));
     final db = await database;
     await db.rawQuery('PRAGMA wal_checkpoint(FULL)');
+    // Keep a safety copy of the current database before replacing it.
     if (await destination.exists()) {
       final stamp = DateTime.now().toIso8601String().replaceAll(':', '-');
       await destination.copy(p.join(backupDir.path, 'before_restore_$stamp.db'));
@@ -244,6 +246,7 @@ class StoreDatabase {
     await database;
     return selected;
   }
+
 }
 
 class SmartStore extends StatefulWidget {
@@ -437,7 +440,7 @@ class _StoreHomeState extends State<StoreHome> {
                 Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Expanded(child: field(barcode, 'الباركود')),
+                    Expanded(child: field(barcode, 'الباركود')) ,
                     const SizedBox(width: 8),
                     IconButton.filledTonal(
                       tooltip: 'مسح الباركود',
@@ -943,6 +946,9 @@ class _InventoryPageState extends State<InventoryPage> {
   }
 }
 
+// ============================================================
+// صفحة الماسح الضوئي للباركود (تمت الإضافة)
+// ============================================================
 class BarcodeScannerPage extends StatefulWidget {
   const BarcodeScannerPage({super.key});
 
@@ -1012,7 +1018,7 @@ class _BarcodeScannerPageState extends State<BarcodeScannerPage> {
             )
           : MobileScanner(
               controller: controller!,
-              errorBuilder: (context, error, child) {
+              errorBuilder: (context, error) {
                 final details = error.errorDetails;
                 return ColoredBox(
                   color: Colors.black,
@@ -1112,6 +1118,9 @@ class _BarcodeScannerPageState extends State<BarcodeScannerPage> {
   }
 }
 
+// ============================================================
+// صفحة المبيعات (تم تصحيح الحسابات وإضافة ميزة الكاميرا)
+// ============================================================
 class SalesPage extends StatefulWidget {
   final List<Map<String, dynamic>> products;
   final List<Map<String, dynamic>> invoices;
@@ -1162,12 +1171,14 @@ class _SalesPageState extends State<SalesPage> {
   double get cartTotal => cart.fold(0.0, (sum, item) => sum + number(item['total']));
   double get invoiceTotal => invoiceList.fold(0.0, (sum, invoice) => sum + number(invoice['total']));
 
+  // دالة تصحيح الوحدات: توفر خيارات الكرتون والحبة إذا كان الكرتون يحتوي على أكثر من 1
   List<String> unitsFor(int index) {
     final carton = number(stock[index]['cartonSize'] ?? 1);
     if (carton > 1) return ['حبة', 'كرتون'];
     return [stock[index]['unit']?.toString() ?? 'حبة'];
   }
 
+  // دالة تصحيح الحسابات: تحسب النسبة بين وحدة التخزين ووحدة البيع
   double getUnitMultiplier(Map<String, dynamic> product, String saleUnit) {
     final storageUnit = product['unit']?.toString() ?? 'حبة';
     final carton = number(product['cartonSize'] ?? 1);
@@ -1182,6 +1193,7 @@ class _SalesPageState extends State<SalesPage> {
     return cart.where((item) => item['productIndex'] == index).fold(0.0, (sum, item) => sum + number(item['baseNeeded']));
   }
 
+  // دالة مسح الباركود
   Future<void> _scanBarcode() async {
     final scannedCode = await Navigator.push<String>(
       context,
@@ -1218,7 +1230,7 @@ class _SalesPageState extends State<SalesPage> {
     }
 
     final multiplier = getUnitMultiplier(product, selectedUnit);
-    final needed = qty * multiplier;
+    final needed = qty * multiplier; // الكمية المخصومة من المخزون الأساسي
     final available = number(product['quantity']) - reservedQuantity(index);
 
     if (needed > available) {
@@ -1347,6 +1359,7 @@ class _SalesPageState extends State<SalesPage> {
                             ),
                           ),
                           const SizedBox(width: 8),
+                          // زر الكاميرا لمسح الباركود
                           Container(
                             height: 55,
                             width: 55,
@@ -1746,6 +1759,9 @@ class _CustomersPageState extends State<CustomersPage> {
   }
 }
 
+// ============================================================
+// إدارة المصروفات
+// ============================================================
 class ExpensesPage extends StatefulWidget {
   final List<Map<String, dynamic>> expenses;
   final Future<void> Function(List<Map<String, dynamic>>) onSave;
@@ -1953,6 +1969,9 @@ class _ExpensesPageState extends State<ExpensesPage> {
   }
 }
 
+// ============================================================
+// لوحة الأرباح والتقارير والمقارنة اليومية
+// ============================================================
 class FinancialReportsPage extends StatefulWidget {
   final List<Map<String, dynamic>> invoices;
   final List<Map<String, dynamic>> expenses;
