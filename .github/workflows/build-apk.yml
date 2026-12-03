@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - main
+      - feature/full-requirements-review
   workflow_dispatch:
 
 permissions:
@@ -80,7 +81,6 @@ jobs:
 
       - name: Analyze project
         run: flutter analyze
-        continue-on-error: true
 
       - name: Build release APK
         run: flutter build apk --release
