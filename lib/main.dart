@@ -1171,21 +1171,35 @@ class _SalesPageState extends State<SalesPage> {
   double get cartTotal => cart.fold(0.0, (sum, item) => sum + number(item['total']));
   double get invoiceTotal => invoiceList.fold(0.0, (sum, invoice) => sum + number(invoice['total']));
 
-  // دالة تصحيح الوحدات: توفر خيارات الكرتون والحبة إذا كان الكرتون يحتوي على أكثر من 1
+  // خيارات البيع: الحبة والكرتون متاحتان لمنتجات الحبة/الكرتون فقط.
+  // لا نعرض تحويل الكرتون للكيلو أو اللتر.
   List<String> unitsFor(int index) {
-    final carton = number(stock[index]['cartonSize'] ?? 1);
-    if (carton > 1) return ['حبة', 'كرتون'];
-    return [stock[index]['unit']?.toString() ?? 'حبة'];
+    final product = stock[index];
+    final storageUnit = product['unit']?.toString() ?? 'حبة';
+    final carton = number(product['cartonSize'] ?? 1);
+
+    if ((storageUnit == 'حبة' || storageUnit == 'كرتون') && carton > 1) {
+      return ['حبة', 'كرتون'];
+    }
+
+    return [storageUnit];
   }
 
-  // دالة تصحيح الحسابات: تحسب النسبة بين وحدة التخزين ووحدة البيع
+  // الكمية والأسعار محفوظة بوحدة المخزون؛ نحول وحدة البيع إليها.
   double getUnitMultiplier(Map<String, dynamic> product, String saleUnit) {
     final storageUnit = product['unit']?.toString() ?? 'حبة';
     final carton = number(product['cartonSize'] ?? 1);
+
+    if (saleUnit == storageUnit) return 1.0;
     if (carton <= 0) return 1.0;
 
-    if (storageUnit == 'حبة' && saleUnit == 'كرتون') return carton;
-    if (storageUnit == 'كرتون' && saleUnit == 'حبة') return 1 / carton;
+    if (storageUnit == 'حبة' && saleUnit == 'كرتون') {
+      return carton;
+    }
+    if (storageUnit == 'كرتون' && saleUnit == 'حبة') {
+      return 1.0 / carton;
+    }
+
     return 1.0;
   }
 
@@ -1226,6 +1240,15 @@ class _SalesPageState extends State<SalesPage> {
 
     if (qty == null || qty <= 0) {
       ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('أدخل كمية صحيحة')));
+      return;
+    }
+
+    final validUnits = unitsFor(index);
+    if (!validUnits.contains(selectedUnit)) {
+      setState(() => selectedUnit = validUnits.first);
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('تم تصحيح وحدة البيع لهذا المنتج، أعد إضافة الصنف')),
+      );
       return;
     }
 
